@@ -1,0 +1,29 @@
+name: pulsetix-elasticsearch
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.0.0
+    container_name: pulsetix-elasticsearch
+    ports:
+      - "9200:9200"
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - pulsetix_es_data:/usr/share/elasticsearch/data
+    networks:
+      - pulsetix-net
+
+volumes:
+  pulsetix_es_data:
+
+networks:
+  pulsetix-net:
+    external: true

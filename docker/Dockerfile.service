@@ -1,0 +1,27 @@
+# Multi-stage build shared by all PulseTix services
+FROM eclipse-temurin:25-jdk AS builder
+ARG SERVICE_MODULE
+WORKDIR /workspace
+
+COPY mvnw pom.xml ./
+COPY .mvn ./.mvn
+COPY pulsetix-common/pom.xml ./pulsetix-common/pom.xml
+COPY gateway-service/pom.xml ./gateway-service/pom.xml
+COPY catalog-service/pom.xml ./catalog-service/pom.xml
+COPY booking-service/pom.xml ./booking-service/pom.xml
+COPY analytics-service/pom.xml ./analytics-service/pom.xml
+
+COPY pulsetix-common/src ./pulsetix-common/src
+COPY ${SERVICE_MODULE}/src ./${SERVICE_MODULE}/src
+
+RUN chmod +x mvnw && ./mvnw -B -pl ${SERVICE_MODULE} -am package -DskipTests
+
+FROM eclipse-temurin:25-jre
+ARG SERVICE_MODULE
+WORKDIR /app
+
+RUN useradd -r -u 1001 pulsetix
+COPY --from=builder /workspace/${SERVICE_MODULE}/target/*.jar /app/app.jar
+USER pulsetix
+
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

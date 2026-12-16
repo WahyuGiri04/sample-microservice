@@ -1,0 +1,100 @@
+name: pulsetix-services
+
+services:
+  catalog-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: catalog-service
+    container_name: pulsetix-catalog
+    ports:
+      - "8081:8081"
+    env_file:
+      - ../.env
+    environment:
+      DB_HOST: ${DB_DOCKER_HOST:-postgres-db}
+      REDIS_HOST: ${REDIS_DOCKER_HOST:-redis}
+      CONSUL_HOST: ${CONSUL_DOCKER_HOST:-consul-server}
+      ELASTICSEARCH_URIS: ${ELASTICSEARCH_DOCKER_URIS:-http://elasticsearch:9200}
+    networks:
+      - pulsetix-net
+      - pgnet
+      - redis_default
+      - consul-service_default
+
+  booking-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: booking-service
+    container_name: pulsetix-booking
+    ports:
+      - "8082:8082"
+    env_file:
+      - ../.env
+    environment:
+      DB_HOST: ${DB_DOCKER_HOST:-postgres-db}
+      REDIS_HOST: ${REDIS_DOCKER_HOST:-redis}
+      CONSUL_HOST: ${CONSUL_DOCKER_HOST:-consul-server}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_DOCKER_BOOTSTRAP_SERVERS:-kafka:29092}
+    networks:
+      - pulsetix-net
+      - pgnet
+      - redis_default
+      - consul-service_default
+
+  analytics-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: analytics-service
+    container_name: pulsetix-analytics
+    ports:
+      - "8083:8083"
+    env_file:
+      - ../.env
+    environment:
+      DB_HOST: ${DB_DOCKER_HOST:-postgres-db}
+      REDIS_HOST: ${REDIS_DOCKER_HOST:-redis}
+      CONSUL_HOST: ${CONSUL_DOCKER_HOST:-consul-server}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_DOCKER_BOOTSTRAP_SERVERS:-kafka:29092}
+    networks:
+      - pulsetix-net
+      - pgnet
+      - redis_default
+      - consul-service_default
+
+  gateway-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: gateway-service
+    container_name: pulsetix-gateway
+    ports:
+      - "8080:8080"
+    env_file:
+      - ../.env
+    environment:
+      CONSUL_HOST: ${CONSUL_DOCKER_HOST:-consul-server}
+      CONSUL_PORT: ${CONSUL_PORT:-8500}
+    depends_on:
+      - catalog-service
+      - booking-service
+      - analytics-service
+    networks:
+      - pulsetix-net
+      - consul-service_default
+
+networks:
+  pulsetix-net:
+    external: true
+  pgnet:
+    external: true
+  redis_default:
+    external: true
+  consul-service_default:
+    external: true
